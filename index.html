@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retirement Goal & Timeline Calculator</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        
+        /* Remove Number Input Spinners */
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        .input-card { background: white; border-radius: 12px; padding: 1.5rem; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .label-style { display: block; font-size: 0.875rem; font-weight: 700; color: #374151; margin-bottom: 0.25rem; }
+        .input-style { width: 100%; border: 1px solid #d1d5db; border-radius: 6px; padding: 0.6rem; font-size: 1rem; outline-color: #4f46e5; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-5xl mx-auto">
+        <h1 class="text-3xl font-black text-indigo-900 mb-2">🚀 Retirement Goal Calculator</h1>
+        <p class="text-gray-500 mb-8">Determine how much longer you need to work and your target savings goal.</p>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Settings Section -->
+            <div class="space-y-4">
+                <div class="input-card">
+                    <h2 class="text-indigo-600 font-bold mb-4 border-b pb-2">1. Current Status</h2>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="label-style">Current Age</label>
+                            <input type="number" id="currentAge" value="35" class="input-style">
+                        </div>
+                        <div>
+                            <label class="label-style">Current Assets</label>
+                            <input type="number" id="currentAsset" value="50000" class="input-style">
+                        </div>
+                        <div>
+                            <label class="label-style">Monthly Investment ($)</label>
+                            <input type="number" id="monthlyInvest" value="1000" class="input-style">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="input-card">
+                    <h2 class="text-emerald-600 font-bold mb-4 border-b pb-2">2. Retirement Vision</h2>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="label-style">Monthly Retirement Expenses</label>
+                            <input type="number" id="monthlySpend" value="3000" class="input-style">
+                            <p class="text-xs text-gray-400 mt-1">In today's value</p>
+                        </div>
+                        <div>
+                            <label class="label-style">Plan to live until (Age)</label>
+                            <input type="number" id="lifeAge" value="90" class="input-style">
+                        </div>
+                        <div>
+                            <label class="label-style">Est. Monthly Pension/Soc. Sec.</label>
+                            <input type="number" id="pension" value="1200" class="input-style">
+                            <p class="text-xs text-gray-400 mt-1">Starts at age 65</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="input-card">
+                    <h2 class="text-orange-600 font-bold mb-4 border-b pb-2">3. Economic Assumptions</h2>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="label-style">Annual Return (ROI) %</label>
+                            <input type="number" id="roi" value="7" class="input-style">
+                        </div>
+                        <div>
+                            <label class="label-style">Annual Inflation %</label>
+                            <input type="number" id="inflation" value="2" class="input-style">
+                        </div>
+                    </div>
+                    <button onclick="calculateGoal()" class="w-full mt-6 bg-indigo-600 text-white font-bold py-3 rounded-lg hover:bg-indigo-700 transition shadow-lg">
+                        Calculate Results
+                    </button>
+                </div>
+            </div>
+
+            <!-- Result Section -->
+            <div class="lg:col-span-2 space-y-6">
+                <!-- Data Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-indigo-600 p-6 rounded-2xl text-white shadow-xl">
+                        <div class="text-indigo-100 text-sm font-bold uppercase">Years Left to Work</div>
+                        <div id="resWorkYears" class="text-5xl font-black mt-1">--</div>
+                        <div id="resRetireAge" class="text-sm mt-2 opacity-80 font-medium">Target Retirement Age: --</div>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl border-2 border-indigo-100 shadow-sm">
+                        <div class="text-gray-500 text-sm font-bold uppercase">Target Fund on Retirement Day</div>
+                        <div id="resTargetAsset" class="text-4xl font-black mt-1 text-indigo-600">--</div>
+                        <div class="text-xs mt-2 text-gray-400 font-medium italic">Adjusted for Purchasing Power</div>
+                    </div>
+                </div>
+
+                <!-- Chart -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm">
+                    <h3 class="font-bold text-gray-700 mb-4">Wealth Projection (Real Terms)</h3>
+                    <div class="h-[350px]">
+                        <canvas id="mainChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Diagnosis -->
+                <div id="diagnosis" class="bg-indigo-50 p-6 rounded-2xl border-l-4 border-indigo-500 hidden">
+                    <h4 class="font-bold text-indigo-900 mb-2 text-lg">💡 Strategic Insight</h4>
+                    <div id="diagnosisText" class="text-indigo-800 text-sm leading-relaxed"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let myChart = null;
+
+        function calculateGoal() {
+            // Get inputs
+            const curAge = parseFloat(document.getElementById('currentAge').value) || 0;
+            const curAsset = parseFloat(document.getElementById('currentAsset').value) || 0;
+            const investZ = parseFloat(document.getElementById('monthlyInvest').value) || 0;
+            const spendS = parseFloat(document.getElementById('monthlySpend').value) || 0;
+            const lifeAge = parseFloat(document.getElementById('lifeAge').value) || 0;
+            const pensionVal = parseFloat(document.getElementById('pension').value) || 0;
+            const roiRaw = parseFloat(document.getElementById('roi').value) || 0;
+            const infRaw = parseFloat(document.getElementById('inflation').value) || 0;
+
+            // Calculate Real ROI (Fisher Equation)
+            const realROI = (1 + (roiRaw / 100)) / (1 + (infRaw / 100)) - 1;
+
+            let finalWorkYears = 0;
+            let success = false;
+            let bestHistory = [];
+
+            // Brute force: Simulation from 1 to 60 years of work
+            for (let x = 1; x <= 65; x++) {
+                let assets = curAsset;
+                let history = [];
+                let retireAge = curAge + x;
+                let isBroke = false;
+
+                for (let age = curAge; age <= lifeAge; age++) {
+                    if (age < retireAge) {
+                        // Accumulation Phase
+                        assets = (assets + (investZ * 12)) * (1 + realROI);
+                    } else {
+                        // Retirement Phase
+                        // Discount pension value by inflation (conservatively assuming fixed pension amount)
+                        let realPension = (age >= 65) ? (pensionVal * 12) / Math.pow(1 + (infRaw/100), age - curAge) : 0;
+                        assets = (assets - (spendS * 12) + realPension) * (1 + realROI);
+                    }
+                    history.push(Math.round(assets));
+                    if (assets < 0) { isBroke = true; }
+                }
+
+                if (!isBroke) {
+                    finalWorkYears = x;
+                    bestHistory = history;
+                    success = true;
+                    break;
+                }
+                if (x === 65) bestHistory = history; 
+            }
+
+            // Update UI
+            if (success) {
+                document.getElementById('resWorkYears').innerText = finalWorkYears + " Years";
+                document.getElementById('resRetireAge').innerText = "Target Retirement Age: " + (curAge + finalWorkYears);
+                const targetVal = bestHistory[finalWorkYears];
+                document.getElementById('resTargetAsset').innerText = "$" + Math.round(targetVal).toLocaleString();
+                
+                document.getElementById('diagnosis').classList.remove('hidden');
+                document.getElementById('diagnosisText').innerHTML = `
+                    Based on your savings rate, you need to work for <b>${finalWorkYears} more years</b>. 
+                    By the time you retire at age <b>${curAge + finalWorkYears}</b>, you need a portfolio worth <b>$${Math.round(targetVal).toLocaleString()}</b> 
+                    (in today's purchasing power) to sustain a monthly withdrawal of $${spendS.toLocaleString()} until age ${lifeAge}.`;
+            } else {
+                document.getElementById('resWorkYears').innerText = "Infeasible";
+                document.getElementById('resRetireAge').innerText = "Current plan leads to asset depletion";
+                document.getElementById('resTargetAsset').innerText = "--";
+                document.getElementById('diagnosis').classList.remove('hidden');
+                document.getElementById('diagnosisText').innerText = "Warning: Your current savings rate or expected ROI is insufficient to cover your retirement expenses. Consider increasing your monthly investment or lowering your retirement spending goals.";
+            }
+
+            drawChart(curAge, lifeAge, bestHistory);
+        }
+
+        function drawChart(curAge, lifeAge, dataHistory) {
+            const ctx = document.getElementById('mainChart').getContext('2d');
+            const labels = [];
+            for (let i = curAge; i <= lifeAge; i++) labels.push("Age " + i);
+
+            if (myChart) myChart.destroy();
+
+            myChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Net Worth (Real Terms)',
+                        data: dataHistory,
+                        borderColor: '#4f46e5',
+                        backgroundColor: 'rgba(79, 70, 229, 0.1)',
+                        fill: true,
+                        pointRadius: 0,
+                        borderWidth: 3,
+                        tension: 0.1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            ticks: { 
+                                callback: (val) => '$' + val.toLocaleString()
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => 'Assets: $' + context.parsed.y.toLocaleString()
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Run calculation once on load
+        window.onload = calculateGoal;
+    </script>
+</body>
+</html>
